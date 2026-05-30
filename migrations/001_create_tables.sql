@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS racks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(50) NOT NULL UNIQUE,
+  total_units INT NOT NULL DEFAULT 42,
+  power_capacity DECIMAL(10,2) NOT NULL DEFAULT 8000.00,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS servers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  model VARCHAR(100) NOT NULL,
+  unit_size INT NOT NULL DEFAULT 2,
+  power_watts DECIMAL(10,2) NOT NULL,
+  heat_watts DECIMAL(10,2) NOT NULL,
+  rack_id INT DEFAULT NULL,
+  start_unit INT DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (rack_id) REFERENCES racks(id) ON DELETE SET NULL,
+  CONSTRAINT chk_unit_size CHECK (unit_size > 0),
+  CONSTRAINT chk_power CHECK (power_watts > 0),
+  CONSTRAINT chk_heat CHECK (heat_watts > 0)
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  action VARCHAR(20) NOT NULL,
+  server_id INT NOT NULL,
+  rack_id INT DEFAULT NULL,
+  power_before DECIMAL(10,2) DEFAULT NULL,
+  power_after DECIMAL(10,2) DEFAULT NULL,
+  result VARCHAR(20) NOT NULL DEFAULT 'SUCCESS',
+  error_message VARCHAR(500) DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (server_id) REFERENCES servers(id),
+  FOREIGN KEY (rack_id) REFERENCES racks(id)
+);
+
+CREATE INDEX idx_servers_rack ON servers(rack_id);
+CREATE INDEX idx_audit_rack ON audit_log(rack_id);
+CREATE INDEX idx_audit_created ON audit_log(created_at);
